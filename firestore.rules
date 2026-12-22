@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each person can only read, write and delete their own runs. Everything else is denied.
+    match /users/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['runs'])
+        && request.resource.data.runs is list
+        && request.resource.data.runs.size() <= 5000;
+    }
+  }
+}
