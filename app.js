@@ -1,39 +1,53 @@
-import { DEFAULTS, addDays, conditions, load, usualRuns, verdict, weekday } from "./verdict.js";
+import { DEFAULTS, addDays, conditions, load, suggest, usualRuns, verdict, weekday } from "./verdict.js";
 import { connect, enabled } from "./account.js";
 import { byMonth, clock, mergeRuns, pace, parseRuns, totals } from "./history.js";
-import { sampleRuns } from "./sample.js";
+import { inviteLink, inviteText } from "./invite.js";
 const $ = id => document.getElementById(id), WORD = { go: "Go", maybe: "Maybe", skip: "Skip" };
 const DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const LABEL = { cold: "Too cold below (feels like °C)", heat: "Too hot above (feels like °C)", rain: "Rain chance above (%)", gust: "Gusts above (km/h)", load: "Weekly distance up by (%)" };
 const read = (k, d) => { try { return { ...d, ...JSON.parse(localStorage.getItem(k)) }; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const limits = read("limits", DEFAULTS);
-let place = read("place", { name: "Coimbra", lat: 40.21, lon: -8.42 }), weather, local, cloud, mine; // mine: runs of the signed-in account, else the local runs.json, else undefined (sample)
+let place = read("place", { name: "Coimbra", lat: 40.21, lon: -8.42 }), weather, mine;
 
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
+const when = x => x.d === 0 ? "Today" : x.d === 1 ? "Tomorrow" : DAY[weekday(x.day)];
+const numbers = c => `${Math.round(c.low)}° to ${Math.round(c.high)}° · rain ${c.rain}% · gusts ${Math.round(c.gust)}`;
+
+function card(x, is, why, km) {
+  const r = el("div", "run"), t = el("div"), side = el("div", "num", (km ? `${km.toFixed(1)} km · ` : "") + numbers(x.c));
+  t.append(el("b", "", `${when(x)}, ${x.hour}:00`), el("p", "", why));
+  if (is !== "skip") {
+    const a = el("a", "invite", "Invite on WhatsApp");
+    a.href = inviteLink(inviteText(x, place.name, km, navigator.language)); a.target = "_blank"; a.rel = "noopener"; side.append(a);
+  }
+  r.append(el("div", "v " + is, WORD[is]), t, side); return r;
+}
+
 function render() {
   const h = weather.hourly, now = new Date(Date.now() + weather.utc_offset_seconds * 1000).toISOString().slice(0, 13) + ":00";
-  const today = now.slice(0, 10), runs = mine ?? sampleRuns(today), { usual, typical } = usualRuns(runs, today), l = load(runs, today);
-  const routine = Object.keys(usual).length > 0, heavy = l.pct != null && l.pct > limits.load, next = [];
-  for (let d = 0; d < (routine ? 7 : 4); d++) {
-    const day = addDays(today, d), u = routine ? usual[weekday(day)] : typical; if (!u) continue;
+  const today = now.slice(0, 10), runs = mine ?? [], { usual, typical } = usualRuns(runs, today), l = load(runs, today);
+  const heavy = l.pct != null && l.pct > limits.load, next = [], ideas = suggest(h, now, limits, typical ?? {});
+  for (let d = 0; d < 7; d++) {
+    const day = addDays(today, d), u = usual[weekday(day)]; if (!u) continue;
     const at = `${day}T${String(u.hour).padStart(2, "0")}:00`, i = h.time.indexOf(at); if (at < now || i < 0) continue;
     const c = conditions(h, i, u.min); if (!c) continue;
     const v = verdict(c, limits);
     if (heavy && d < 3) { v.why.push(`You're ${l.pct}% over your usual week`); if (v.is === "go") v.is = "maybe"; }
-    next.push({ d, day, u, c, v });
+    next.push({ d, day, hour: u.hour, km: u.km, c, v });
   }
-  const f = next[0], when = x => x.d === 0 ? "Today" : x.d === 1 ? "Tomorrow" : DAY[weekday(x.day)];
-  $("head").textContent = f ? { go: routine ? `${when(f)}'s run is on` : `${when(f)} is good for a run`, maybe: routine ? `${when(f)}'s run is a maybe` : `${when(f)} is a maybe`, skip: `Skip ${f.d < 2 ? when(f).toLowerCase() : when(f)}${routine ? "'s run" : ""}` }[f.v.is] : "No runs to check yet";
-  $("lead").textContent = f ? (f.v.why.join(". ") || "Everything is inside your limits") + "." : "Go for a run, sync, and it shows up here.";
-  $("source").textContent = mine ? routine ? "Days, times and distances from your last 8 weeks on Garmin." : "No weekly routine yet, so these use the time and distance of your recent Garmin runs." : "Sample data. Run sync.py to use your own Garmin runs.";
-  $("runs").replaceChildren(...next.map(x => {
-    const r = el("div", "run"), t = el("div");
-    t.append(el("b", "", `${when(x)}, ${x.u.hour}:00`), el("p", "", x.v.why.join(". ") || "Inside your limits"));
-    r.append(el("div", "v " + x.v.is, WORD[x.v.is]), t, el("div", "num", `${x.u.km.toFixed(1)} km · ${Math.round(x.c.low)}° to ${Math.round(x.c.high)}° · rain ${x.c.rain}% · gusts ${Math.round(x.c.gust)}`));
-    return r;
-  }));
+  const f = next[0], s = ideas[0];
+  $("head").textContent = f ? { go: `${when(f)}'s run is on`, maybe: `${when(f)}'s run is a maybe`, skip: `Skip ${f.d < 2 ? when(f).toLowerCase() : when(f)}'s run` }[f.v.is]
+    : s ? `${when(s)} at ${s.hour}:00 is good for a run` : "No good time to run soon";
+  $("lead").textContent = f ? (f.v.why.join(". ") || "Everything is inside your limits") + "."
+    : s ? `Feels like ${Math.round(s.c.low)}° to ${Math.round(s.c.high)}°, ${s.c.rain}% chance of rain, gusts up to ${Math.round(s.c.gust)} km/h.` : "Every hour in the next five days is close to or past one of your limits.";
+  $("routine").hidden = !f;
+  $("runs").replaceChildren(...next.map(x => card(x, x.v.is, x.v.why.join(". ") || "Inside your limits", x.km)));
+  $("source").textContent = heavy ? `The best hour of each day. You're ${l.pct}% over your usual week, so an easy one might be enough.`
+    : typical ? "The best hour of each day, close to when you usually run." : "The best hour of each day.";
+  $("ideas").replaceChildren(...ideas.map(x => card(x, "go", "Inside your limits", typical?.km)));
+  if (!ideas.length) $("ideas").append(el("p", "", "Nothing inside your limits in the next five days."));
   $("load").textContent = `${l.week.toFixed(1)} km in the last 7 days. ` + (l.pct == null ? "It compares weeks once you have four weeks of history." : `Your usual week is ${l.usual.toFixed(1)} km, so that's ${Math.abs(l.pct)}% ${l.pct < 0 ? "less" : "more"}.`);
   $("days").replaceChildren(...Array.from({ length: 6 }, (_, d) => {
     const day = addDays(today, d), row = el("div", "day", DAY[weekday(day)].slice(0, 3)), hs = el("div", "hours");
@@ -46,8 +60,8 @@ function render() {
 }
 
 function renderPast() {
-  const runs = mine ?? sampleRuns(new Date().toISOString().slice(0, 10)), t = totals(runs);
-  $("pastSource").textContent = cloud ? cloud.length ? "Saved in your account. Only you can see them." : "No runs saved yet. Run sync.py on your computer, then import the runs.json it creates." : mine ? "From your Garmin, on this computer." : "Sample data. Run sync.py to use your own Garmin runs.";
+  const runs = mine ?? [], t = totals(runs);
+  $("pastSource").textContent = runs.length ? "Your Garmin runs, saved in your account. Only you can see them." : "No runs yet. Run sync.py on your computer, then import the runs.json it creates.";
   $("totals").replaceChildren(...[["Runs", t.count], ["Distance", `${t.km.toFixed(1)} km`], ["Time", clock(t.min)], ["Average pace", `${t.pace} /km`], ["Longest run", `${t.longest.toFixed(1)} km`]].map(([k, v]) => {
     const d = el("div"); d.append(el("dt", "", k), el("dd", "", v)); return d;
   }));
@@ -65,35 +79,52 @@ function renderPast() {
   }));
 }
 
-function use(runs) { cloud = runs; mine = cloud ?? local; renderPast(); if (weather) render(); }
+/** Runs of the signed-in person, or undefined when signed out. */
+function use(runs) {
+  mine = runs;
+  for (const e of document.querySelectorAll("[data-mine]")) e.hidden = !runs;
+  $("nudge").hidden = Boolean(runs) || !enabled; $("loadLimit").hidden = !runs;
+  showTab(); renderPast(); if (weather) render();
+}
 const note = text => { $("note").textContent = text; };
 
 async function setUpAccount() {
   let user;
   const account = await connect(async u => {
     user = u;
-    $("account").hidden = false; $("actions").hidden = !u; note("");
+    $("account").hidden = false; note("");
     $("who").textContent = u ? u.email : ""; $("sign").textContent = u ? "Sign out" : "Sign in with Google";
     if (!u) return use(undefined);
     use([]);
-    try { const runs = await account.load(); if (user === u) use(runs); } catch { note("Couldn't load your runs. Try again in a moment."); $("actions").hidden = true; }
+    try {
+      let runs = await account.load();
+      const all = mergeRuns(runs, await fromThisComputer());
+      if (user !== u) return;
+      if (JSON.stringify(all) !== JSON.stringify(mergeRuns(runs, []))) await account.save(runs = all);
+      if (user === u) use(runs);
+    } catch { if (user === u) note("Couldn't load your runs. Reload the page to try again."); }
   });
+  /** What sync.py saved. Only there when the page is served from my own computer. */
+  async function fromThisComputer() {
+    if (!read("auto", { on: true }).on) return [];
+    try { const r = await fetch("runs.json"); return r.ok ? parseRuns(await r.text()) : []; } catch { return []; }
+  }
   $("sign").onclick = () => (user ? account.signOut() : account.signIn()).catch(e => {
-    if (!/popup-closed|cancelled-popup/.test(e.code)) { location.hash = "#past"; note("Sign-in didn't work. Allow pop-ups for this page and try again."); }
+    if (!/popup-closed|cancelled-popup/.test(e.code)) note("Sign-in didn't work. Allow pop-ups for this page and try again.");
   });
   $("file").onchange = async e => {
     const file = e.target.files[0]; e.target.value = ""; if (!file) return;
     let added; try { added = parseRuns(await file.text()); } catch { return note("That file isn't a runs.json from sync.py."); }
-    try { const runs = mergeRuns(await account.load(), added); await account.save(runs); use(runs); note(`${added.length} runs imported.`); } catch { note("Couldn't save your runs. Nothing was changed."); }
+    try { const runs = mergeRuns(await account.load(), added); await account.save(runs); save("auto", { on: true }); use(runs); note(`Imported ${added.length} ${added.length === 1 ? "run" : "runs"}.`); } catch { note("Couldn't save your runs. Nothing was changed."); }
   };
   $("wipe").onclick = async () => {
     if (!confirm("Delete all the runs saved in your account? This can't be undone.")) return;
-    try { await account.remove(); use([]); note("Your saved runs were deleted."); } catch { note("Couldn't delete your runs. Try again."); }
+    try { await account.remove(); save("auto", { on: false }); use([]); note("Your saved runs were deleted."); } catch { note("Couldn't delete your runs. Try again."); }
   };
 }
 
 function showTab() {
-  const past = location.hash === "#past";
+  const past = Boolean(mine) && location.hash === "#past";
   $("next").hidden = past; $("past").hidden = !past;
   for (const a of document.querySelectorAll(".tabs a")) a.toggleAttribute("aria-current", a.hash === (past ? "#past" : "#next"));
 }
@@ -119,10 +150,9 @@ $("place").onsubmit = async e => {
 for (const k in LABEL) {
   const lab = el("label", "", LABEL[k]), inp = el("input"); inp.type = "number"; inp.value = limits[k];
   inp.oninput = () => { if (inp.value === "") return; limits[k] = +inp.value; save("limits", limits); if (weather) render(); };
+  if (k === "load") lab.id = "loadLimit";
   lab.append(inp); $("limits").append(lab);
 }
-try { const r = await fetch("runs.json"); if (r.ok) local = await r.json(); } catch {}
 use(undefined);
-showTab();
 check().catch(fail);
 if (enabled) setUpAccount().catch(() => {});

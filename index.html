@@ -15,21 +15,25 @@
 <form id="place"><input id="city" aria-label="City" placeholder="City" required><button>Check</button></form>
 </div></header>
 <main class="wrap">
-<nav class="tabs"><a href="#next">Next runs</a><a href="#past">Past runs</a></nav>
+<p id="note" role="status"></p>
+<nav class="tabs" data-mine hidden><a href="#next">Next runs</a><a href="#past">Past runs</a></nav>
 <section id="next">
-<h2>Your next runs</h2><p class="sub" id="source"></p><div id="runs"></div>
+<div data-mine hidden>
+<div id="routine"><h2>Your usual runs</h2><p class="sub">Days, times and distances from your last 8 weeks on Garmin.</p><div id="runs"></div></div>
+<h2>Good times to run</h2><p class="sub" id="source"></p><div id="ideas"></div>
 <h2>This week's distance</h2><p id="load"></p>
-<h2>Any other time</h2><p class="sub">A 45-minute run starting at each hour, 6:00 to 22:00. Green is go, yellow is maybe, dark is skip.</p><div class="days" id="days"></div>
+</div>
+<h2>Hour by hour</h2><p class="sub">A 45-minute run starting at each hour, 6:00 to 22:00. Green is go, yellow is maybe, dark is skip.</p><div class="days" id="days"></div>
 <h2>Your limits</h2><p class="sub">Saved in this browser.</p>
 <div class="limits" id="limits"></div>
+<p id="nudge">Sign in to see your past runs, get suggested times and invite people to join you.</p>
 </section>
 <section id="past" hidden>
 <h2>Past runs</h2><p class="sub" id="pastSource"></p>
-<div class="actions" id="actions" hidden>
+<div class="actions" id="actions">
 <label class="button">Import runs.json<input type="file" id="file" accept=".json,application/json"></label>
 <button class="plain" id="wipe">Delete my runs</button>
 </div>
-<p id="note" role="status"></p>
 <dl class="totals" id="totals"></dl>
 <div id="months"></div>
 </section>

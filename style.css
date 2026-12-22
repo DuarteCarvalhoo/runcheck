@@ -51,3 +51,5 @@ td:first-child{font-weight:600}
 .button:focus-within{outline:3px solid #2b6fd6;outline-offset:2px}
 .plain{background:none;color:var(--ink);text-decoration:underline}
 #note:empty{display:none}
+.invite{display:block;margin-top:6px;color:var(--go);font-weight:600}
+#nudge{margin-top:34px;font-weight:600}
