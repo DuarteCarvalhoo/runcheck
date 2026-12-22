@@ -1,7 +1,7 @@
 import { DEFAULTS, addDays, conditions, load, suggest, usualRuns, verdict, weekday } from "./verdict.js";
 import { connect, enabled } from "./account.js";
 import { byMonth, clock, mergeRuns, pace, parseRuns, totals } from "./history.js";
-import { inviteLink, inviteText } from "./invite.js";
+import { degrees, inviteLink, inviteText } from "./invite.js";
 const $ = id => document.getElementById(id), WORD = { go: "Go", maybe: "Maybe", skip: "Skip" };
 const DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const LABEL = { cold: "Too cold below (feels like °C)", heat: "Too hot above (feels like °C)", rain: "Rain chance above (%)", gust: "Gusts above (km/h)", load: "Weekly distance up by (%)" };
@@ -13,7 +13,7 @@ let place = read("place", { name: "Coimbra", lat: 40.21, lon: -8.42 }), weather,
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
 const when = x => x.d === 0 ? "Today" : x.d === 1 ? "Tomorrow" : DAY[weekday(x.day)];
-const numbers = c => `${Math.round(c.low)}° to ${Math.round(c.high)}° · rain ${c.rain}% · gusts ${Math.round(c.gust)}`;
+const numbers = c => `${degrees(c)} · rain ${c.rain}% · gusts ${Math.round(c.gust)}`;
 
 function card(x, is, why, km) {
   const r = el("div", "run"), t = el("div"), side = el("div", "num", (km ? `${km.toFixed(1)} km · ` : "") + numbers(x.c));
@@ -41,7 +41,7 @@ function render() {
   $("head").textContent = f ? { go: `${when(f)}'s run is on`, maybe: `${when(f)}'s run is a maybe`, skip: `Skip ${f.d < 2 ? when(f).toLowerCase() : when(f)}'s run` }[f.v.is]
     : s ? `${when(s)} at ${s.hour}:00 is good for a run` : "No good time to run soon";
   $("lead").textContent = f ? (f.v.why.join(". ") || "Everything is inside your limits") + "."
-    : s ? `Feels like ${Math.round(s.c.low)}° to ${Math.round(s.c.high)}°, ${s.c.rain}% chance of rain, gusts up to ${Math.round(s.c.gust)} km/h.` : "Every hour in the next five days is close to or past one of your limits.";
+    : s ? `Feels like ${degrees(s.c)}, ${s.c.rain}% chance of rain, gusts up to ${Math.round(s.c.gust)} km/h.` : "Every hour in the next five days is close to or past one of your limits.";
   $("routine").hidden = !f;
   $("runs").replaceChildren(...next.map(x => card(x, x.v.is, x.v.why.join(". ") || "Inside your limits", x.km)));
   $("source").textContent = heavy ? `The best hour of each day. You're ${l.pct}% over your usual week, so an easy one might be enough.`
