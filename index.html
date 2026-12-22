@@ -15,11 +15,19 @@
 <form id="place"><input id="city" aria-label="City" placeholder="City" required><button>Check</button></form>
 </div></header>
 <main class="wrap">
+<nav class="tabs"><a href="#next">Next runs</a><a href="#past">Past runs</a></nav>
+<section id="next">
 <h2>Your next runs</h2><p class="sub" id="source"></p><div id="runs"></div>
 <h2>This week's distance</h2><p id="load"></p>
 <h2>Any other time</h2><p class="sub">A 45-minute run starting at each hour, 6:00 to 22:00. Green is go, yellow is maybe, dark is skip.</p><div class="days" id="days"></div>
 <h2>Your limits</h2><p class="sub">Saved in this browser.</p>
 <div class="limits" id="limits"></div>
+</section>
+<section id="past" hidden>
+<h2>Past runs</h2><p class="sub" id="pastSource"></p>
+<dl class="totals" id="totals"></dl>
+<div id="months"></div>
+</section>
 </main>
 <footer class="wrap">Weather data by <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Not affiliated with Garmin.</footer>
 <script type="module" src="app.js"></script>

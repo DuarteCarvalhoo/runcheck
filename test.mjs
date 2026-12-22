@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { DEFAULTS, addDays, conditions, load, usualRuns, verdict, weekday } from "./verdict.js";
+import { byMonth, clock, pace, totals } from "./history.js";
 import { sampleRuns } from "./sample.js";
 const T = "2026-12-22", ok = { low: 10, high: 12, rain: 0, gust: 10 }, is = o => verdict({ ...ok, ...o }, DEFAULTS).is;
 assert.equal(weekday(T), 2);
@@ -22,4 +23,9 @@ assert.deepEqual(usualRuns([run(1, 8), run(5, 6), run(7, 8)], T), { usual: {}, t
 assert.equal(load([run(1, 8), run(5, 6), run(7, 8)], T).pct, null); // new runner: no false overload
 assert.deepEqual(usualRuns([run(7, 8), run(14, 10), run(21, 9)], T).usual, { 2: { hour: 7, km: 9, min: 54 } });
 assert.deepEqual(Object.keys(usualRuns(sampleRuns(T), T).usual), ["2", "4", "6"]);
+assert.equal(clock(47.1), "47:06"); assert.equal(clock(59.999), "1:00:00"); assert.equal(clock(125.5), "2:05:30");
+assert.equal(pace({ km: 8, min: 47.1 }), "5:53"); assert.equal(pace({ km: 0, min: 5 }), "–");
+assert.deepEqual(totals([]), { count: 0, km: 0, min: 0, pace: "–", longest: 0 });
+assert.deepEqual(totals([{ km: 8, min: 48 }, { km: 4, min: 24 }]), { count: 2, km: 12, min: 72, pace: "6:00", longest: 8 });
+assert.deepEqual(byMonth([{ start: "2026-11-30T07:00" }, { start: "2026-12-01T07:00" }, { start: "2026-12-09T07:00" }]).map(([m, r]) => [m, r.map(x => x.start.slice(8, 10))]), [["2026-12", ["09", "01"]], ["2026-11", ["30"]]]);
 console.log("ok");

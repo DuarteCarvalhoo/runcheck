@@ -1,4 +1,5 @@
 import { DEFAULTS, addDays, conditions, load, usualRuns, verdict, weekday } from "./verdict.js";
+import { byMonth, clock, pace, totals } from "./history.js";
 import { sampleRuns } from "./sample.js";
 const $ = id => document.getElementById(id), WORD = { go: "Go", maybe: "Maybe", skip: "Skip" };
 const DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -43,6 +44,33 @@ function render() {
   }));
 }
 
+function renderPast() {
+  const runs = mine ?? sampleRuns(new Date().toISOString().slice(0, 10)), t = totals(runs);
+  $("pastSource").textContent = mine ? "From your Garmin." : "Sample data. Run sync.py to use your own Garmin runs.";
+  $("totals").replaceChildren(...[["Runs", t.count], ["Distance", `${t.km.toFixed(1)} km`], ["Time", clock(t.min)], ["Average pace", `${t.pace} /km`], ["Longest run", `${t.longest.toFixed(1)} km`]].map(([k, v]) => {
+    const d = el("div"); d.append(el("dt", "", k), el("dd", "", v)); return d;
+  }));
+  $("months").replaceChildren(...byMonth(runs).map(([m, rs]) => {
+    const box = el("div", "month"), table = el("table"), head = el("tr"), body = el("tbody"), wrap = el("div", "scroll");
+    const name = new Date(m + "-15T12:00Z").toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+    for (const h of ["Date", "Distance", "Time", "Pace", "Heart rate", "Climb", "Cadence", "Calories"]) head.append(el("th", "", h));
+    for (const r of rs) {
+      const day = r.start.slice(0, 10), tr = el("tr"), or = (v, unit) => v == null ? "–" : `${v} ${unit}`;
+      for (const v of [`${DAY[weekday(day)].slice(0, 3)} ${+day.slice(8)}, ${r.start.slice(11, 16)}`, `${r.km.toFixed(1)} km`, clock(r.min), `${pace(r)} /km`, or(r.hr, "bpm"), or(r.climb, "m"), or(r.cadence, "spm"), or(r.kcal, "kcal")]) tr.append(el("td", "", v));
+      body.append(tr);
+    }
+    const th = el("thead"); th.append(head); table.append(th, body); wrap.append(table); wrap.tabIndex = 0;
+    box.append(el("h3", "", `${name}: ${totals(rs).km.toFixed(1)} km`), wrap); return box;
+  }));
+}
+
+function showTab() {
+  const past = location.hash === "#past";
+  $("next").hidden = past; $("past").hidden = !past;
+  for (const a of document.querySelectorAll(".tabs a")) a.toggleAttribute("aria-current", a.hash === (past ? "#past" : "#next"));
+}
+addEventListener("hashchange", showTab);
+
 async function check() {
   const q = new URLSearchParams({ latitude: place.lat, longitude: place.lon, hourly: "apparent_temperature,precipitation_probability,wind_gusts_10m", timezone: "auto", forecast_days: 8 });
   const res = await fetch("https://api.open-meteo.com/v1/forecast?" + q);
@@ -66,4 +94,5 @@ for (const k in LABEL) {
   lab.append(inp); $("limits").append(lab);
 }
 try { const r = await fetch("runs.json"); if (r.ok) mine = await r.json(); } catch {}
+showTab(); renderPast();
 check().catch(fail);

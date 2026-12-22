@@ -7,7 +7,7 @@ export function sampleRuns(today) {
     const day = addDays(today, -ago), p = PLAN[weekday(day)];
     if (!p || ago % 19 === 0) continue;
     const km = +(p[1] * (1 + ((ago * 7) % 5 - 2) / 20)).toFixed(1);
-    runs.push({ start: `${day}T${String(p[0]).padStart(2, "0")}:10`, km, min: Math.round(km * p[2]) });
+    runs.push({ start: `${day}T${String(p[0]).padStart(2, "0")}:10`, km, min: Math.round(km * p[2]), hr: 146 + ago % 9, climb: Math.round(km * (6 + ago % 5)), cadence: 164 + ago % 6, kcal: Math.round(km * 71) });
   }
   return runs;
 }
