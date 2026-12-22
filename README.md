@@ -24,4 +24,4 @@ Without `sync.py`, the page uses made-up runs.
 
 ## Your data
 
-`sync.py` saves date, distance and duration to `runs.json`, which is ignored by git. It saves no GPS or health data. Garmin login goes through the unofficial [garminconnect](https://github.com/cyberjunky/python-garminconnect) library, which keeps its tokens in `~/.garminconnect`. Garmin can change or block that access at any time.
+`sync.py` saves a year of runs (date, distance, time, heart rate, climb, cadence, calories) to `runs.json`, which is ignored by git. It saves no GPS data or activity names. Garmin login goes through the unofficial [garminconnect](https://github.com/cyberjunky/python-garminconnect) library, which keeps its tokens in `~/.garminconnect`. Garmin can change or block that access at any time.

@@ -2,7 +2,7 @@
 # requires-python = ">=3.12"
 # dependencies = ["garminconnect==0.3.22", "curl_cffi"]
 # ///
-"""Save my recent Garmin runs to runs.json (date, distance and duration; no GPS or health data).
+"""Save my recent Garmin runs to runs.json (distance, time, heart rate, climb, cadence, calories; no GPS).
 
 Run: uv run sync.py
 Asks for the Garmin login the first time. The library keeps its tokens in ~/.garminconnect.
@@ -16,7 +16,7 @@ from pathlib import Path
 from garminconnect import Garmin, GarminConnectAuthenticationError
 
 TOKENS = "~/.garminconnect"
-DAYS = 120
+DAYS = 365
 
 
 def connect():
@@ -32,11 +32,19 @@ def connect():
     return api
 
 
+def whole(value):
+    return None if value is None else round(value)
+
+
 def slim(activity):
     return {
         "start": activity["startTimeLocal"].replace(" ", "T")[:16],
         "km": round((activity.get("distance") or 0) / 1000, 2),
         "min": round((activity.get("duration") or 0) / 60, 1),
+        "hr": whole(activity.get("averageHR")),
+        "climb": whole(activity.get("elevationGain")),
+        "cadence": whole(activity.get("averageRunningCadenceInStepsPerMinute")),
+        "kcal": whole(activity.get("calories")),
     }
 
 
