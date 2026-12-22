@@ -1,14 +1,15 @@
 # Runcheck
 
-Learns which days and times I usually run from my Garmin history, then checks each upcoming run against the forecast and my own limits: go, maybe or skip.
+Pick a place and see which hours are good for a run. Sign in with Google and it also learns which days and times I usually run from my Garmin history, checks each upcoming run against the forecast and my own limits (go, maybe or skip), suggests good times, and lets me invite someone on WhatsApp.
 
 Inspired by [Ride Board](https://rideboard.cc/), which does this for group rides.
 
 ## How it decides
 
-- **Usual runs:** a weekday counts if I ran on it in at least 3 of the last 8 weeks. Time and distance are medians. Until there's a routine, it checks the next days at the time of my recent runs.
+- **Usual runs:** a weekday counts if I ran on it in at least 3 of the last 8 weeks. Time and distance are medians.
 - **Skip:** any limit is crossed (feels-like cold or heat, rain chance, gusts).
 - **Maybe:** a value is close to a limit, or my last 7 days are more than 30% over my usual week (once there are four weeks of history).
+- **Good times:** the best hour of each of the next five days that's inside every limit, close to the time I usually run.
 
 It's a planning aid, not medical or training advice.
 
@@ -20,7 +21,9 @@ uv run sync.py                # optional: fetch your own Garmin runs
 python3 -m http.server 8080   # open http://localhost:8080
 ```
 
-Without `sync.py`, the page uses made-up runs.
+Signed out, the page only shows the forecast for the place you pick. `sync.py` and sign-in add your own runs.
+
+Invites open WhatsApp with the message filled in. You choose who gets it and press send.
 
 ## Your data
 
@@ -35,4 +38,4 @@ Signing in saves your runs to your own account, so you can open them on any devi
 3. In Firestore, create a database and publish the contents of `firestore.rules`. **Do this before importing any runs:** the rules are what keep other people out.
 4. Put the web app's config object in `firebase-config.js`, in place of `null`.
 
-Then sign in, open Past runs and import `runs.json`. That uploads your run data, heart rate included, to your Firebase project. "Delete my runs" removes it. Anyone with a Google account can sign in, but only sees what they imported.
+When you sign in on the computer where `sync.py` ran, new runs are added to your account automatically. Anywhere else, open Past runs and import `runs.json`. Either way, your run data, heart rate included, is saved in your Firebase project. "Delete my runs" removes it. Anyone with a Google account can sign in, but only sees what they imported.
