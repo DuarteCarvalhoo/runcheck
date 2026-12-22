@@ -25,3 +25,14 @@ Without `sync.py`, the page uses made-up runs.
 ## Your data
 
 `sync.py` saves a year of runs (date, distance, time, heart rate, climb, cadence, calories) to `runs.json`, which is ignored by git. It saves no GPS data or activity names. Garmin login goes through the unofficial [garminconnect](https://github.com/cyberjunky/python-garminconnect) library, which keeps its tokens in `~/.garminconnect`. Garmin can change or block that access at any time.
+
+## Google sign-in (optional)
+
+Signing in saves your runs to your own account, so you can open them on any device. It uses Firebase, and stays hidden until it's set up:
+
+1. Create a project in the [Firebase console](https://console.firebase.google.com/) and add a web app.
+2. In Authentication, enable the Google provider and add your site to the authorized domains.
+3. In Firestore, create a database and publish the contents of `firestore.rules`. **Do this before importing any runs:** the rules are what keep other people out.
+4. Put the web app's config object in `firebase-config.js`, in place of `null`.
+
+Then sign in, open Past runs and import `runs.json`. That uploads your run data, heart rate included, to your Firebase project. "Delete my runs" removes it. Anyone with a Google account can sign in, but only sees what they imported.
