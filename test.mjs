@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { DEFAULTS, addDays, conditions, load, suggest, usualRuns, verdict, weekday } from "./verdict.js";
 import { byMonth, clock, mergeRuns, pace, parseRuns, totals } from "./history.js";
+import { inviteLink, inviteText } from "./invite.js";
 const T = "2026-12-22", ok = { low: 10, high: 12, rain: 0, gust: 10 }, is = o => verdict({ ...ok, ...o }, DEFAULTS).is;
 assert.equal(weekday(T), 2);
 assert.equal(addDays("2026-12-31", 1), "2027-01-01");
@@ -37,4 +38,8 @@ assert.deepEqual(pick(flat(12), T + "T15:00", DEFAULTS, { hour: 18, min: 45 }), 
 assert.deepEqual(pick(flat(12), T + "T18:00", DEFAULTS, { hour: 18, min: 45 }), [[0, 19], [1, 18]]); // never an hour that has started
 assert.deepEqual(pick(flat(12, i => i < 24 ? 90 : 0), T + "T05:00", DEFAULTS, { hour: 7, min: 45 }), [[1, 7]]); // rainy day left out
 assert.deepEqual(pick(flat(40), T + "T05:00", DEFAULTS), []);
+const idea = { day: "2026-12-24", hour: 17, c: { low: 9.4, high: 11, rain: 0, gust: 9.6 } };
+assert.equal(inviteText(idea, "Coimbra", 8), "Want to go for a run? Thursday, December 24 at 17:00 in Coimbra, about 8 km. Forecast: feels like 9° to 11°, 0% chance of rain, gusts up to 10 km/h.");
+assert.match(inviteText(idea, "Coimbra", null, "pt-PT"), /^Vamos correr\? quinta-feira, 24 de dezembro, às 17:00, em Coimbra\. Previsão/);
+assert.equal(new URL(inviteLink("a & b? 9°")).searchParams.get("text"), "a & b? 9°");
 console.log("ok");
