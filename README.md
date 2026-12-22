@@ -42,7 +42,7 @@ Then link your computer once, and keep it up to date:
 
 ```bash
 uv run sync.py --link   # sign in with Google, then send your runs
-./schedule.sh           # macOS: sync every hour while the Mac is on (./schedule.sh off to stop)
+./schedule.sh           # macOS: sync every day at 21:00 (./schedule.sh off to stop)
 ```
 
 Without linking, you can import `runs.json` in Past runs. Either way, your run data, heart rate included, is saved in your Firebase project.
