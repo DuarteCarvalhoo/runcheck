@@ -23,7 +23,13 @@
 <h2>Good times to run</h2><p class="sub" id="source"></p><div id="ideas"></div>
 <h2>This week's distance</h2><p id="load"></p>
 </div>
-<h2>Hour by hour</h2><p class="sub">A 45-minute run starting at each hour, 6:00 to 22:00. Green is go, yellow is maybe, dark is skip.</p><div class="days" id="days"></div>
+<h2>Hour by hour</h2><p class="sub">Each square is a 45-minute run starting at that hour.</p>
+<ul class="legend">
+<li><i class="go"></i><span><b>Go</b> Inside all your limits</span></li>
+<li><i class="maybe"></i><span><b>Maybe</b> Close to a limit</span></li>
+<li><i class="skip"></i><span><b>Skip</b> Past a limit</span></li>
+<li><i class="past"></i><span><b>Light gray</b> Already gone</span></li>
+</ul><div class="days" id="days"></div>
 <h2>Your limits</h2><p class="sub">Saved in this browser.</p>
 <div class="limits" id="limits"></div>
 <p id="nudge">Sign in to see your past runs, get suggested times and invite people to join you.</p>

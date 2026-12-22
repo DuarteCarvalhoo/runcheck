@@ -22,7 +22,10 @@ h2{font-size:25px;letter-spacing:-.015em;margin:42px 0 4px}
 .hours{display:grid;grid-template-columns:repeat(17,1fr);gap:2px}
 .hours span{height:30px;border-radius:3px;display:grid;place-items:center;font-size:12px;font-weight:600;color:#fff}
 .hours .maybe{color:var(--ink)}
-.hours .past{background:#e4dcd2;color:#6b5d57}
+.past{background:#e4dcd2}.hours .past{color:#6b5d57}
+.legend{list-style:none;display:flex;flex-wrap:wrap;gap:8px 26px;margin:0 0 18px;padding:0;font-size:15px}
+.legend li{display:flex;align-items:center;gap:8px}
+.legend i{width:20px;height:20px;border-radius:3px;flex:none}
 .limits{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .limits label{font-size:15px;font-weight:600}
 .limits input{display:block;width:100%;margin-top:4px;background:#fff;border:1px solid #cfc4b8}
