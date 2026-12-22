@@ -2,8 +2,6 @@
 
 Pick a place and see which hours are good for a run. Sign in with Google and it also learns which days and times I usually run from my Garmin history, checks each upcoming run against the forecast and my own limits (go, maybe or skip), suggests good times, and lets me invite someone on WhatsApp.
 
-Inspired by [Ride Board](https://rideboard.cc/), which does this for group rides.
-
 ## How it decides
 
 - **Usual runs:** a weekday counts if I ran on it in at least 3 of the last 8 weeks. Time and distance are medians.
