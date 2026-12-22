@@ -16,3 +16,19 @@ export function byMonth(runs) {
   }
   return [...months];
 }
+
+const NUMBERS = ["km", "min", "hr", "climb", "cadence", "kcal"];
+
+/** Read a runs.json file. Keeps only known fields and throws if it isn't a list of runs. */
+export function parseRuns(text) {
+  const list = JSON.parse(text);
+  if (!Array.isArray(list)) throw new Error("not a list");
+  return list.map(r => {
+    if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(r?.start) || isNaN(Date.parse(r.start)) || !(r.km >= 0) || !(r.min >= 0)) throw new Error("not a run");
+    return { start: r.start, ...Object.fromEntries(NUMBERS.map(k => [k, Number.isFinite(r[k]) ? r[k] : null])) };
+  });
+}
+
+/** Add new runs to saved ones. The same start time is the same run, and the new copy wins. */
+export const mergeRuns = (saved, added) =>
+  [...new Map([...saved, ...added].map(r => [r.start, r])).values()].sort((a, b) => b.start.localeCompare(a.start));

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { DEFAULTS, addDays, conditions, load, usualRuns, verdict, weekday } from "./verdict.js";
-import { byMonth, clock, pace, totals } from "./history.js";
+import { byMonth, clock, mergeRuns, pace, parseRuns, totals } from "./history.js";
 import { sampleRuns } from "./sample.js";
 const T = "2026-12-22", ok = { low: 10, high: 12, rain: 0, gust: 10 }, is = o => verdict({ ...ok, ...o }, DEFAULTS).is;
 assert.equal(weekday(T), 2);
@@ -28,4 +28,8 @@ assert.equal(pace({ km: 8, min: 47.1 }), "5:53"); assert.equal(pace({ km: 0, min
 assert.deepEqual(totals([]), { count: 0, km: 0, min: 0, pace: "–", longest: 0 });
 assert.deepEqual(totals([{ km: 8, min: 48 }, { km: 4, min: 24 }]), { count: 2, km: 12, min: 72, pace: "6:00", longest: 8 });
 assert.deepEqual(byMonth([{ start: "2026-11-30T07:00" }, { start: "2026-12-01T07:00" }, { start: "2026-12-09T07:00" }]).map(([m, r]) => [m, r.map(x => x.start.slice(8, 10))]), [["2026-12", ["09", "01"]], ["2026-11", ["30"]]]);
+const good = { start: "2026-12-01T07:00", km: 5, min: 30 };
+assert.deepEqual(parseRuns(JSON.stringify([{ ...good, hr: 150, lat: 40.2, name: "Home" }])), [{ ...good, hr: 150, climb: null, cadence: null, kcal: null }]); // drops unknown fields
+for (const bad of ["{}", "nope", "[null]", '[{"start":"yesterday","km":1,"min":1}]', '[{"start":"2026-13-41T07:00","km":1,"min":1}]', '[{"start":"2026-12-01T07:00","km":"<b>","min":1}]']) assert.throws(() => parseRuns(bad), undefined, bad);
+assert.deepEqual(mergeRuns([good], [{ ...good, km: 6 }, { ...good, start: "2026-12-03T07:00" }]).map(r => [r.start.slice(8, 10), r.km]), [["03", 5], ["01", 6]]);
 console.log("ok");
