@@ -38,4 +38,13 @@ Signing in saves your runs to your own account, so you can open them on any devi
 3. In Firestore, create a database and publish the contents of `firestore.rules`. **Do this before importing any runs:** the rules are what keep other people out.
 4. Put the web app's config object in `firebase-config.js`, in place of `null`.
 
-When you sign in on the computer where `sync.py` ran, new runs are added to your account automatically. Anywhere else, open Past runs and import `runs.json`. Either way, your run data, heart rate included, is saved in your Firebase project. "Delete my runs" removes it. Anyone with a Google account can sign in, but only sees what they imported.
+Then link your computer once, and keep it up to date:
+
+```bash
+uv run sync.py --link   # sign in with Google, then send your runs
+./schedule.sh           # macOS: sync every hour while the Mac is on (./schedule.sh off to stop)
+```
+
+Without linking, you can import `runs.json` in Past runs. Either way, your run data, heart rate included, is saved in your Firebase project.
+
+Linking keeps a sign-in for your Runcheck account in `~/.config/runcheck/account.json`, readable only by your user. It can only reach your own runs. Delete the file to unlink. "Delete my runs" removes it. Anyone with a Google account can sign in, but only sees what they imported.
