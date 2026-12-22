@@ -58,3 +58,22 @@ export function verdict(c, lim) {
   if (near.length) return { is: "maybe", why: near.map(x => x[2]) };
   return { is: "go", why: [] };
 }
+
+/** Best start for each of the next days: inside every limit, mild, dry, calm and close to my usual hour. Only hours still to come. */
+export function suggest(h, now, lim, { hour = null, min = 45 } = {}, days = 5) {
+  const found = [];
+  for (let d = 0; d < days; d++) {
+    const day = addDays(now.slice(0, 10), d);
+    let best = null;
+    for (let k = 6; k <= 21; k++) {
+      const at = `${day}T${String(k).padStart(2, "0")}:00`, i = h.time.indexOf(at);
+      if (at <= now || i < 0) continue;
+      const c = conditions(h, i, min);
+      if (!c || verdict(c, lim).is !== "go") continue;
+      const score = Math.abs((c.low + c.high) / 2 - 12) + c.rain / 10 + c.gust / 10 + (hour == null ? 0 : Math.abs(k - hour) * 1.5);
+      if (!best || score < best.score) best = { d, day, hour: k, c, score };
+    }
+    if (best) found.push(best);
+  }
+  return found;
+}
