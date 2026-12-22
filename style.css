@@ -1,0 +1,30 @@
+:root{--track:#b9432f;--ink:#241a17;--paper:#f6f1ea;--go:#1c7a4d;--maybe:#e8b23a;--skip:#4b4643}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif}
+.wrap{max-width:940px;margin:0 auto;padding:0 20px}
+header{background:var(--track);color:#fff;padding:26px 0 40px;border-bottom:26px solid transparent;border-image:repeating-linear-gradient(0deg,#fff 0 2px,var(--track) 2px 8px) 26}
+.name{font-weight:700;font-size:19px}
+h1{font-size:clamp(38px,7vw,72px);line-height:1.02;letter-spacing:-.03em;margin:26px 0 10px;max-width:20ch;text-wrap:balance}
+header p{margin:0;font-size:19px;max-width:46ch}
+form{display:flex;gap:8px;margin-top:22px;max-width:380px}
+input,button{font:inherit;color:inherit;border-radius:6px;border:0;padding:9px 12px}
+form input{flex:1;background:#fff;color:var(--ink)}
+button{background:var(--ink);color:#fff;font-weight:600;cursor:pointer}
+:focus-visible{outline:3px solid #2b6fd6;outline-offset:2px}
+h2{font-size:25px;letter-spacing:-.015em;margin:42px 0 4px}
+.sub{margin:0 0 14px;color:#6b5d57}
+.run{display:grid;grid-template-columns:104px 1fr auto;gap:18px;align-items:center;background:#fff;border-radius:8px;padding:16px 18px;margin:10px 0}
+.v{font-weight:700;font-size:20px;text-align:center;border-radius:6px;padding:9px 0;color:#fff}
+.go{background:var(--go)}.maybe{background:var(--maybe);color:var(--ink)}.skip{background:var(--skip)}
+.run b{font-size:19px}.run p{margin:3px 0 0}.num{text-align:right;color:#6b5d57;font-size:15px}
+.days{display:grid;gap:7px}
+.day{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center;font-weight:600}
+.hours{display:grid;grid-template-columns:repeat(17,1fr);gap:2px}
+.hours span{height:30px;border-radius:3px;display:grid;place-items:center;font-size:12px;font-weight:600;color:#fff}
+.hours .maybe{color:var(--ink)}
+.hours .past{background:#e4dcd2;color:#6b5d57}
+.limits{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.limits label{font-size:15px;font-weight:600}
+.limits input{display:block;width:100%;margin-top:4px;background:#fff;border:1px solid #cfc4b8}
+footer.wrap{margin-top:44px;padding-bottom:44px;color:#6b5d57;font-size:15px}
+@media(max-width:560px){.run{grid-template-columns:84px 1fr;gap:12px}.num{grid-column:2;text-align:left}.hours span{font-size:10px}.day{grid-template-columns:38px 1fr;gap:6px}.hours{gap:1px}}
