@@ -18,6 +18,7 @@ export async function connect(onUser) {
     signOut: () => A.signOut(auth),
     load: async () => (await F.getDoc(mine())).data()?.runs ?? [],
     save: runs => F.setDoc(mine(), { runs }),
+    refreshToken: () => auth.currentUser.refreshToken, // only used by sync.py --link
     remove: () => F.deleteDoc(mine()),
   };
 }

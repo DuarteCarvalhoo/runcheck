@@ -61,7 +61,7 @@ function render() {
 
 function renderPast() {
   const runs = mine ?? [], t = totals(runs);
-  $("pastSource").textContent = runs.length ? "Your Garmin runs, saved in your account. Only you can see them." : "No runs yet. Run sync.py on your computer, then import the runs.json it creates.";
+  $("pastSource").textContent = runs.length ? "Your Garmin runs, saved in your account. Only you can see them." : "No runs yet. Run sync.py --link on your computer to send your Garmin runs here, or import a runs.json.";
   $("totals").replaceChildren(...[["Runs", t.count], ["Distance", `${t.km.toFixed(1)} km`], ["Time", clock(t.min)], ["Average pace", `${t.pace} /km`], ["Longest run", `${t.longest.toFixed(1)} km`]].map(([k, v]) => {
     const d = el("div"); d.append(el("dt", "", k), el("dd", "", v)); return d;
   }));
@@ -96,30 +96,24 @@ async function setUpAccount() {
     $("who").textContent = u ? u.email : ""; $("sign").textContent = u ? "Sign out" : "Sign in with Google";
     if (!u) return use(undefined);
     use([]);
-    try {
-      let runs = await account.load();
-      const all = mergeRuns(runs, await fromThisComputer());
-      if (user !== u) return;
-      if (JSON.stringify(all) !== JSON.stringify(mergeRuns(runs, []))) await account.save(runs = all);
-      if (user === u) use(runs);
-    } catch { if (user === u) note("Couldn't load your runs. Reload the page to try again."); }
+    refresh();
   });
-  /** What sync.py saved. Only there when the page is served from my own computer. */
-  async function fromThisComputer() {
-    if (!read("auto", { on: true }).on) return [];
-    try { const r = await fetch("runs.json"); return r.ok ? parseRuns(await r.text()) : []; } catch { return []; }
+  async function refresh() {
+    const u = user; if (!u) return;
+    try { const runs = await account.load(); if (user === u) use(runs); } catch { if (user === u) note("Couldn't load your runs. Reload the page to try again."); }
   }
+  addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); }); // pick up runs synced while the page was in the background
   $("sign").onclick = () => (user ? account.signOut() : account.signIn()).catch(e => {
     if (!/popup-closed|cancelled-popup/.test(e.code)) note("Sign-in didn't work. Allow pop-ups for this page and try again.");
   });
   $("file").onchange = async e => {
     const file = e.target.files[0]; e.target.value = ""; if (!file) return;
     let added; try { added = parseRuns(await file.text()); } catch { return note("That file isn't a runs.json from sync.py."); }
-    try { const runs = mergeRuns(await account.load(), added); await account.save(runs); save("auto", { on: true }); use(runs); note(`Imported ${added.length} ${added.length === 1 ? "run" : "runs"}.`); } catch { note("Couldn't save your runs. Nothing was changed."); }
+    try { const runs = mergeRuns(await account.load(), added); await account.save(runs); use(runs); note(`Imported ${added.length} ${added.length === 1 ? "run" : "runs"}.`); } catch { note("Couldn't save your runs. Nothing was changed."); }
   };
   $("wipe").onclick = async () => {
     if (!confirm("Delete all the runs saved in your account? This can't be undone.")) return;
-    try { await account.remove(); save("auto", { on: false }); use([]); note("Your saved runs were deleted."); } catch { note("Couldn't delete your runs. Try again."); }
+    try { await account.remove(); use([]); note("Your saved runs were deleted."); } catch { note("Couldn't delete your runs. Try again."); }
   };
 }
 
