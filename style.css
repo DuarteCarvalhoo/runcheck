@@ -42,3 +42,12 @@ th:first-child,td:first-child{text-align:left}
 th{font-size:14px;color:#6b5d57;font-weight:600}
 tbody tr{border-top:1px solid #eee6dc}
 td:first-child{font-weight:600}
+.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+#account{display:flex;align-items:center;gap:12px;font-size:15px}
+#account button{background:#fff;color:var(--ink)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.button{background:var(--ink);color:#fff;font-weight:600;border-radius:6px;padding:9px 12px;cursor:pointer}
+.button input{position:absolute;opacity:0;width:1px;height:1px}
+.button:focus-within{outline:3px solid #2b6fd6;outline-offset:2px}
+.plain{background:none;color:var(--ink);text-decoration:underline}
+#note:empty{display:none}

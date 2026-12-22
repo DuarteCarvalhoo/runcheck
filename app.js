@@ -1,5 +1,6 @@
 import { DEFAULTS, addDays, conditions, load, usualRuns, verdict, weekday } from "./verdict.js";
-import { byMonth, clock, pace, totals } from "./history.js";
+import { connect, enabled } from "./account.js";
+import { byMonth, clock, mergeRuns, pace, parseRuns, totals } from "./history.js";
 import { sampleRuns } from "./sample.js";
 const $ = id => document.getElementById(id), WORD = { go: "Go", maybe: "Maybe", skip: "Skip" };
 const DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -7,7 +8,7 @@ const LABEL = { cold: "Too cold below (feels like °C)", heat: "Too hot above (f
 const read = (k, d) => { try { return { ...d, ...JSON.parse(localStorage.getItem(k)) }; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const limits = read("limits", DEFAULTS);
-let place = read("place", { name: "Coimbra", lat: 40.21, lon: -8.42 }), weather, mine;
+let place = read("place", { name: "Coimbra", lat: 40.21, lon: -8.42 }), weather, local, cloud, mine; // mine: runs of the signed-in account, else the local runs.json, else undefined (sample)
 
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
@@ -46,7 +47,7 @@ function render() {
 
 function renderPast() {
   const runs = mine ?? sampleRuns(new Date().toISOString().slice(0, 10)), t = totals(runs);
-  $("pastSource").textContent = mine ? "From your Garmin." : "Sample data. Run sync.py to use your own Garmin runs.";
+  $("pastSource").textContent = cloud ? cloud.length ? "Saved in your account. Only you can see them." : "No runs saved yet. Run sync.py on your computer, then import the runs.json it creates." : mine ? "From your Garmin, on this computer." : "Sample data. Run sync.py to use your own Garmin runs.";
   $("totals").replaceChildren(...[["Runs", t.count], ["Distance", `${t.km.toFixed(1)} km`], ["Time", clock(t.min)], ["Average pace", `${t.pace} /km`], ["Longest run", `${t.longest.toFixed(1)} km`]].map(([k, v]) => {
     const d = el("div"); d.append(el("dt", "", k), el("dd", "", v)); return d;
   }));
@@ -62,6 +63,33 @@ function renderPast() {
     const th = el("thead"); th.append(head); table.append(th, body); wrap.append(table); wrap.tabIndex = 0;
     box.append(el("h3", "", `${name}: ${totals(rs).km.toFixed(1)} km`), wrap); return box;
   }));
+}
+
+function use(runs) { cloud = runs; mine = cloud ?? local; renderPast(); if (weather) render(); }
+const note = text => { $("note").textContent = text; };
+
+async function setUpAccount() {
+  let user;
+  const account = await connect(async u => {
+    user = u;
+    $("account").hidden = false; $("actions").hidden = !u; note("");
+    $("who").textContent = u ? u.email : ""; $("sign").textContent = u ? "Sign out" : "Sign in with Google";
+    if (!u) return use(undefined);
+    use([]);
+    try { const runs = await account.load(); if (user === u) use(runs); } catch { note("Couldn't load your runs. Try again in a moment."); $("actions").hidden = true; }
+  });
+  $("sign").onclick = () => (user ? account.signOut() : account.signIn()).catch(e => {
+    if (!/popup-closed|cancelled-popup/.test(e.code)) { location.hash = "#past"; note("Sign-in didn't work. Allow pop-ups for this page and try again."); }
+  });
+  $("file").onchange = async e => {
+    const file = e.target.files[0]; e.target.value = ""; if (!file) return;
+    let added; try { added = parseRuns(await file.text()); } catch { return note("That file isn't a runs.json from sync.py."); }
+    try { const runs = mergeRuns(await account.load(), added); await account.save(runs); use(runs); note(`${added.length} runs imported.`); } catch { note("Couldn't save your runs. Nothing was changed."); }
+  };
+  $("wipe").onclick = async () => {
+    if (!confirm("Delete all the runs saved in your account? This can't be undone.")) return;
+    try { await account.remove(); use([]); note("Your saved runs were deleted."); } catch { note("Couldn't delete your runs. Try again."); }
+  };
 }
 
 function showTab() {
@@ -93,6 +121,8 @@ for (const k in LABEL) {
   inp.oninput = () => { if (inp.value === "") return; limits[k] = +inp.value; save("limits", limits); if (weather) render(); };
   lab.append(inp); $("limits").append(lab);
 }
-try { const r = await fetch("runs.json"); if (r.ok) mine = await r.json(); } catch {}
-showTab(); renderPast();
+try { const r = await fetch("runs.json"); if (r.ok) local = await r.json(); } catch {}
+use(undefined);
+showTab();
 check().catch(fail);
+if (enabled) setUpAccount().catch(() => {});

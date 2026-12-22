@@ -9,7 +9,7 @@
 </head>
 <body>
 <header><div class="wrap">
-<div class="name">Runcheck</div>
+<div class="top"><div class="name">Runcheck</div><div id="account" hidden><span id="who"></span><button id="sign">Sign in with Google</button></div></div>
 <h1 id="head">Checking the forecast</h1>
 <p id="lead"></p>
 <form id="place"><input id="city" aria-label="City" placeholder="City" required><button>Check</button></form>
@@ -25,6 +25,11 @@
 </section>
 <section id="past" hidden>
 <h2>Past runs</h2><p class="sub" id="pastSource"></p>
+<div class="actions" id="actions" hidden>
+<label class="button">Import runs.json<input type="file" id="file" accept=".json,application/json"></label>
+<button class="plain" id="wipe">Delete my runs</button>
+</div>
+<p id="note" role="status"></p>
 <dl class="totals" id="totals"></dl>
 <div id="months"></div>
 </section>
