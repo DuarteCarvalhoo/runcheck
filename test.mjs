@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import { DEFAULTS, addDays, conditions, load, usualRuns, verdict, weekday } from "./verdict.js";
+import { sampleRuns } from "./sample.js";
+const T = "2026-12-22", ok = { low: 10, high: 12, rain: 0, gust: 10 }, is = o => verdict({ ...ok, ...o }, DEFAULTS).is;
+assert.equal(weekday(T), 2);
+assert.equal(addDays("2026-12-31", 1), "2027-01-01");
+assert.equal(is({}), "go");
+assert.equal(is({ rain: 50 }), "maybe"); assert.equal(is({ rain: 51 }), "skip"); assert.equal(is({ rain: 35 }), "go");
+assert.equal(is({ low: 1 }), "skip"); assert.equal(is({ low: 4 }), "maybe"); assert.equal(is({ high: 29 }), "skip");
+assert.equal(is({ gust: 46 }), "skip"); assert.equal(is({ gust: 40 }), "maybe");
+assert.equal(verdict({ ...ok, rain: 90, gust: 80 }, DEFAULTS).why.length, 2);
+const h = { apparent_temperature: [5, 6, 7, 8], precipitation_probability: [99, 10, 20, 30], wind_gusts_10m: [99, 1, 2, 3] };
+assert.deepEqual(conditions(h, 0, 45), { low: 5, high: 6, rain: 10, gust: 1 }); // rain before the start is ignored
+assert.deepEqual(conditions(h, 0, 90), { low: 5, high: 7, rain: 20, gust: 2 });
+assert.equal(conditions(h, 3, 45), null);
+const run = (ago, km) => ({ start: addDays(T, -ago) + "T07:10", km, min: km * 6 });
+assert.deepEqual(load([run(1, 20), run(8, 10), run(15, 10), run(22, 10), run(29, 10)], T), { week: 20, usual: 10, pct: 100 });
+assert.equal(load([run(1, 5)], T).pct, null);
+assert.deepEqual(usualRuns([run(7, 8), run(14, 10)], T).usual, {}); // twice is not a habit
+assert.deepEqual(usualRuns([], T), { usual: {}, typical: null });
+assert.deepEqual(usualRuns([run(1, 8), run(5, 6), run(7, 8)], T), { usual: {}, typical: { hour: 7, km: 8, min: 48 } });
+assert.equal(load([run(1, 8), run(5, 6), run(7, 8)], T).pct, null); // new runner: no false overload
+assert.deepEqual(usualRuns([run(7, 8), run(14, 10), run(21, 9)], T).usual, { 2: { hour: 7, km: 9, min: 54 } });
+assert.deepEqual(Object.keys(usualRuns(sampleRuns(T), T).usual), ["2", "4", "6"]);
+console.log("ok");
