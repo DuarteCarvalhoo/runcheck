@@ -1,5 +1,7 @@
 # Runcheck
 
+**Try it: [duartecarvalhoo.github.io/runcheck](https://duartecarvalhoo.github.io/runcheck/)**
+
 Pick a place and see which hours are good for a run. Sign in with Google and it also learns which days and times I usually run from my Garmin history, checks each upcoming run against the forecast and my own limits (go, maybe or skip), suggests good times, and lets me invite someone on WhatsApp.
 
 ## How it decides
